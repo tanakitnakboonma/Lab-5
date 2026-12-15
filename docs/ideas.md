@@ -1,7 +1,7 @@
 # Lab 05 — JFET Analyzer: Ideas & Scope
 
 - Project: `jfet-analyzer`
-- Author: นักศึกษา ENG29 2121 (รหัส 6806477)
+- Author: Tanakit Nakboonma (รหัส 6806477)
 - เป้าหมาย: N-channel JFET · Transfer Characteristic · DC Self-Bias
 
 เอกสารนี้แบ่งเป็นสองส่วนตามใบงาน: **Before AI** (เขียนเองก่อนเปิด AI)

@@ -1,5 +1,7 @@
 # jfet-analyzer
 
+> Repository: [github.com/tanakitnakboonma/Lab-5](https://github.com/tanakitnakboonma/Lab-5)
+
 N-channel JFET **Transfer Characteristic** และ **DC Self-Bias Q-Point**
 ด้วยแบบจำลอง Shockley (อุดมคติ) — โครงงานเดี่ยว Lab 05, ENG29 2121
 
