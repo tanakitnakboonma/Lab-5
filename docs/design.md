@@ -85,7 +85,7 @@ Q-point ที่ใช้ได้ (เช่นกรณี `VDS < VGS − VP`
 
 ```mermaid
 flowchart LR
-    A["CLI / User Input<br/>IDSS, VP, VGS<br/>VDD, RD, RS"] --> B["Validate<br/>units + ranges<br/>VP &lt; 0, VGS ≤ 0"]
+    A["CLI / User Input<br/>IDSS, VP, VGS<br/>VDD, RD, RS"] --> B["validate_device()<br/>units + ranges<br/>VP &lt; 0, VGS ≤ 0"]
     B -->|invalid| E["ERROR message<br/>exit code 2"]
     B -->|valid| C["jfet_model.py<br/>drain_current()<br/>transfer_curve()<br/>plot_transfer_curve()"]
     B -->|valid| D["self_bias.py<br/>solve_self_bias()<br/>Bisection on ID"]
@@ -116,6 +116,16 @@ Input ──► Validate ──► ┌ Transfer Model ──► Table + PNG ─�
 | `src/self_bias.py::solve_self_bias` | `VDD`, `RD`, `RS`, `IDSS`, `VP` | Bisection หา `ID` ที่สอดคล้องทั้งสองสมการ แล้วตรวจ Region | `BiasResult` |
 | `src/cli.py` | argument จากผู้ใช้ | เรียกโมดูลและจัดรูปแบบ Output | ข้อความ + exit code |
 | `src/acceptance.py` | — | รัน J1–J6 | ผล PASS/FAIL |
+
+### Programming concepts ที่ใช้ในโปรเจกต์
+
+| แนวคิด Python | ใช้ตรงไหน |
+|---|---|
+| Function + Parameters + Return | `drain_current(IDSS, VP, VGS)` คืน `ID`; `solve_self_bias(...)` คืน `BiasResult` |
+| Condition / `if` | แยก `ACTIVE` / `CUTOFF` / `OHMIC` / `INVALID` และเลือกว่าจะแจ้ง Warning หรือไม่ |
+| Loop / List | `transfer_curve()` วนสร้างจุด `VGS` หลายค่าสำหรับกราฟ |
+| Dictionary / Structured Output | `@dataclass BiasResult` รวม Q-point พร้อมหน่วยและ Operating Status |
+| Debugging | ไล่ตรวจ Units → Equations → Conditions → รากที่เลือก (บันทึกใน `validation.md`) |
 
 ## 7. Design Decisions (และเหตุผล)
 
