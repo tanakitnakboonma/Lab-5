@@ -259,6 +259,10 @@ VS = 0.000 V, VD = 4.000 V, SATURATION` → **ตรงกับมือ (PASS)
 - สมการอุปกรณ์ที่แสดงใน UI เปลี่ยนตามชนิด FET จริง: JFET/d-MOSFET ใช้ Shockley,
   e-MOSFET ใช้ `K(VGS − VT)²` และกรณี Cutoff จะไม่นำสมการกำลังสองมาแทนค่าเป็นกระแส
 - หน่วยกำกับทุกขั้นตอน (V, mA, kΩ) และแสดง Node Voltages `VG`, `VS`, `VD` ครบ (ER-03)
+- ใต้หัวข้อสมการใน UI แสดงข้อตกลงอ้างอิงกราวด์ 0 V (`VGS = VG − VS`, `VDS = VD − VS`),
+  ทิศทางกระแส `ID` (Drain → Source), หน่วย และหลักการเลือกรากทางฟิสิกส์
+  (`VP ≤ VGS ≤ 0` สำหรับ JFET, `VGS > VP` สำหรับ d-MOSFET, `VGS > VT` สำหรับ e-MOSFET)
+  กำกับไว้ก่อนขั้นตอนตัวเลข เพื่อให้ตีความเครื่องหมายและหน่วยของทุกสมการได้ตรงกัน
 
 ภาพหลักฐานสมการและขั้นตอนแทนค่าจาก UI: [ee03_equations.jpg](screenshots/ee03_equations.jpg)
 
@@ -286,6 +290,11 @@ VS = 0.000 V, VD = 4.000 V, SATURATION` → **ตรงกับมือ (PASS)
 บริเวณที่แบบจำลองไม่ใช้จะถูกแรงา: `VGS ≤ VP` (JFET/d-MOSFET) หรือ `VGS ≤ VT` (e-MOSFET)
 เป็นโซน CUTOFF และสำหรับ JFET บริเวณ `VGS > 0` จะแสดงแถบสีอ่อนพร้อมข้อความ
 `VGS > 0 not allowed` เพราะ Gate ถูก forward-bias ไม่ได้
+
+**สถานะของจุด Q บนกราฟ:** จุด `Q` เป็นสีน้ำเงินพร้อม legend `Q-point` เมื่อผลผ่านการตรวจ
+Operating Region (`SATURATION`) แต่ถ้าผลเป็น `CUTOFF`, `OHMIC (triode)` หรือ `INVALID`
+จุดจะเปลี่ยนเป็นสีส้มพร้อม legend `Q (not validated)` เพื่อไม่ให้กราฟสื่อว่าผลนั้นเป็น
+Q-point ที่ใช้งานได้ (สอดคล้องกับ Warning ในการ์ดตัวเลขด้านบน — ER-02, ER-04)
 
 ### 3.2 DC Drain Load Line
 
@@ -316,6 +325,8 @@ VS = 0.000 V, VD = 4.000 V, SATURATION` → **ตรงกับมือ (PASS)
 | [ee07_charts.jpg](screenshots/ee07_charts.jpg) | EE07 e-MOSFET Fixed: เส้นตั้ง VGS = 4 V ตัด Square-law ที่ Q(4 V, 4 mA), Load Line ผ่าน Q(7 V, 4 mA) |
 | [ee08_charts.jpg](screenshots/ee08_charts.jpg) | EE08 e-MOSFET Divider: Bias Line `VG = 5 V` ตัด Square-law ที่ Q(4 V, 2 mA), Load Line ผ่าน Q(10 V, 2 mA) |
 | [ee09_charts.jpg](screenshots/ee09_charts.jpg) | EE09 e-MOSFET Feedback: Bias Line `VGS = VD = 12 − 2·ID` ตัด Square-law ที่ Q(4 V, 4 mA), Load Line ผ่าน Q(4 V, 4 mA) |
+| [ee07_cutoff_charts.jpg](screenshots/ee07_cutoff_charts.jpg) | Model limit (Cutoff): EE07 VG = 1 V → จุด Q เป็นสีส้ม `Q (not validated)` ทั้งบน Transfer × Bias และ Load Line |
+| [ee02_ohmic_charts.jpg](screenshots/ee02_ohmic_charts.jpg) | Model limit (Ohmic): EE02 VDD = 6 V → จุด Q เป็นสีส้ม `Q (not validated)` และเห็นโซน OHMIC ชัดเจนบน Load Line |
 
 ในกราฟ Transfer ของ EE03 จะเห็นแถบสีเทา `CUTOFF: VGS ≤ VP` ทางซ้าย (VGS ≤ −4 V)
 และแถบสีชมพู `VGS > 0 not allowed` ทางขวา (VGS > 0) ทำให้เห็นชัดว่าทำไมราก
@@ -424,6 +435,25 @@ Web UI มีส่วน **Parameter study** ให้เลือกพาร�
 (จริง ๆ แล้ว `RG` มีผลต่อ input impedance/การโหลด AC และการลด ripple ของ gate ในวงจรจริง
 แต่ไม่อยู่ในสมการ DC อุดมคติ)
 
+### 4.6 การแสดงผลบนกราฟ Sensitivity และการรีเซ็ตพารามิเตอร์ Sweep
+
+- กราฟ Sensitivity ใช้ marker แยกสถานะของแต่ละแถว: **จุดทึบสีน้ำเงิน = Valid Q**,
+  **วงกลมกลวงสีส้ม = Cutoff (ID = 0)**, **สี่เหลี่ยมข้าวหลามตัดสีส้ม = Not validated**
+  (Ohmic/Invalid) เส้นกราฟลากเฉพาะช่วงที่เป็น Valid Q เท่านั้น
+- ตัวอย่าง EE07 (`VG` sweep): `VG = 3.0 → 4.5 V` เป็น Valid Q (1.000 → 6.250 mA)
+  ส่วน `VG = 5.0 V` (VDS = −3 V) แสดงเป็นสี่เหลี่ยมสีส้ม `Not validated`
+  — ภาพ [ee07_sensitivity.jpg](screenshots/ee07_sensitivity.jpg)
+- ตัวอย่าง EE07 ที่ `VG = 1 V` (Cutoff): ทุกแถวของ `VG` sweep เป็น `CUTOFF` และกราฟแสดง
+  วงกลมกลวงสีส้ม `Cutoff (ID=0)` ทั้งหมด — ภาพ
+  [ee07_cutoff_sensitivity.jpg](screenshots/ee07_cutoff_sensitivity.jpg)
+- ตัวอย่าง EE02 ที่ `VDD = 6 V` (Ohmic): ทุกแถวของ `RS` sweep เป็น `OHMIC` และกราฟแสดง
+  สี่เหลี่ยมสีส้ม `Not validated` — ภาพ
+  [ee02_ohmic_sensitivity.jpg](screenshots/ee02_ohmic_sensitivity.jpg)
+- เมื่อเปลี่ยนกรณีศึกษา Device หรือ Bias ผ่าน UI ระบบจะล้างค่า `sweep` เดิมและใช้ค่าเริ่มต้น
+  ของวงจรใหม่โดยอัตโนมัติ (เช่น EE08 ขณะ sweep `VT` → คลิก EE07 จะกลับเป็น sweep `VG`)
+  ป้องกันการส่งพารามิเตอร์ sweep ของอุปกรณ์อีกตระกูลหนึ่งค้างไปยังอีกวงจร
+  และการเปลี่ยนเฉพาะ `sweep` จะไม่ทำให้ปุ่มกรณีศึกษาที่เลือกอยู่หลุด active
+
 ---
 
 ## 5. Model Limits — Cutoff, Operating Region และ Input ที่ไม่รองรับ
@@ -432,7 +462,9 @@ Web UI มีส่วน **Parameter study** ให้เลือกพาร�
 
 ### 5.1 Cutoff — EE07 ปรับ `VG = 1 V` (ต่ำกว่า `VT = 2 V`)
 
-ภาพ: [ee07_cutoff.jpg](screenshots/ee07_cutoff.jpg)
+ภาพ: [ee07_cutoff.jpg](screenshots/ee07_cutoff.jpg) (การ์ด Q + Warning) ·
+[ee07_cutoff_charts.jpg](screenshots/ee07_cutoff_charts.jpg) (กราฟ Transfer/Load Line ที่จุด Q เป็น `Q (not validated)`) ·
+[ee07_cutoff_sensitivity.jpg](screenshots/ee07_cutoff_sensitivity.jpg) (Sensitivity แสดง `Cutoff (ID=0)`)
 
 ```
 VGS = 1.000 V ≤ VT = 2.000 V  →  CUTOFF
@@ -454,7 +486,9 @@ inversion layer และนำกระแสตาม `ID = K(VGS − VT)²` �
 
 ### 5.2 Operating Region ไม่ครอบคลุม — EE02 ปรับ `VDD = 6 V` (Ohmic warning)
 
-ภาพ: [ee02_ohmic_warning.jpg](screenshots/ee02_ohmic_warning.jpg)
+ภาพ: [ee02_ohmic_warning.jpg](screenshots/ee02_ohmic_warning.jpg) (การ์ด Q + Warning) ·
+[ee02_ohmic_charts.jpg](screenshots/ee02_ohmic_charts.jpg) (กราฟที่จุด Q เป็น `Q (not validated)` และเห็นโซน OHMIC) ·
+[ee02_ohmic_sensitivity.jpg](screenshots/ee02_ohmic_sensitivity.jpg) (Sensitivity แสดง `Not validated`)
 
 ```
 IDQ = 2.000 mA , VGSQ = −2.000 V , VDSQ = 0.000 V
@@ -487,7 +521,10 @@ Warning: "VDS = 0.000 V < VGS - VP = 2.000 V: the device is in the ohmic (triode
 
 เมื่อเกิด error ระบบจะ **ไม่แสดงผลลัพธ์เดิมซ้ำ** แต่แสดงกล่อง `MODEL LIMIT / INPUT CHECK`
 พร้อมเหตุผลและคำแนะนำให้แก้ค่า (ER-02) และในตาราง Sensitivity แถวที่ไม่มี physical root
-จะแสดง `NO ROOT` / `CUTOFF` / `INVALID` ตามสภาพจริง
+จะแสดง `NO ROOT` / `CUTOFF` / `INVALID` ตามสภาพจริง ขณะที่กราฟ Sensitivity แสดง marker
+คนละแบบสำหรับ `Valid Q` / `Cutoff (ID=0)` / `Not validated` (ดูข้อ 4.6) และกราฟ
+Transfer/Load Line เปลี่ยนจุด Q เป็นสีส้ม `Q (not validated)` เมื่อผลไม่ผ่านการตรวจ region
+เพื่อให้ทั้งตัวเลข กราฟ ตาราง และสถานะสื่อความหมายเดียวกันเสมอ (ER-02, ER-03, ER-04)
 
 ---
 
@@ -532,8 +569,10 @@ PASS  API EE06 returns Q-point + 4 SVGs  (11.266 mA / 0.747 V / 7.114 V)
 PASS  API EE07 returns Q-point + 4 SVGs  (4.000 mA / 4.000 V / 7.000 V)
 PASS  API EE08 returns Q-point + 4 SVGs  (2.000 mA / 4.000 V / 10.000 V)
 PASS  API EE09 returns Q-point + 4 SVGs  (4.000 mA / 4.000 V / 4.000 V)
-PASS  EE07 VG=1 reports CUTOFF + warning
-PASS  EE02 VDD=6 reports OHMIC + warning
+PASS  Equations panel states voltage reference + physical-root rule
+PASS  EE07 VG sweep flags VG=5 V (VDS=-3 V) as Not validated
+PASS  EE07 VG=1 reports CUTOFF + warning + unvalidated markers
+PASS  EE02 VDD=6 reports OHMIC + warning + unvalidated markers
 PASS  JFET fixed VG=+1 is rejected (ER-02)
 
 Summary: ALL WEB CHECKS PASS
@@ -544,7 +583,10 @@ Summary: 6/6 cases PASS
 
 `src/verify_web.py` ตรวจว่า HTML ของแต่ละ EE01–EE09 มีค่า `IDQ`, `VGSQ`, `VDSQ`
 ตามที่คำนวณมือ, มี `<svg>` ครบ 4 ภาพ (Schematic, Transfer, Load Line, Sensitivity),
-ไม่มี `nan` และไม่มี `<rect width="-...` (ข้อผิดพลาด SVG negative width ที่เคยพบและแก้แล้ว)
+มี legend `Q-point` / `Valid Q` ในผลปกติ, มีข้อความอ้างอิงกราวด์และหลักการเลือกรากทางฟิสิกส์
+ในส่วนสมการ, ไม่มี `nan` และไม่มี `<rect width="-...` (ข้อผิดพลาด SVG negative width
+ที่เคยพบและแก้แล้ว) รวมถึงตรวจว่า EE07 `VG = 5 V` ปรากฏเป็น `Not validated` และกรณี
+Cutoff/Ohmic แสดง `Q (not validated)` กับ marker ที่ไม่ใช่ Valid Q
 
 ---
 
@@ -631,9 +673,9 @@ Region และความสมเหตุสมผลของ Node Voltage
 | เกณฑ์ | คะแนน | หลักฐานในโปรเจกต์ |
 |---|---|---|
 | Device & Bias Coverage | 2 | EE01–EE09 ครบใน `src/cases.py` + `SUPPORTED`; UI มี case chips 9 ปุ่มและ dropdown Device/Bias ที่กรองตัวเลือกอัตโนมัติ; ภาพ EE01–EE09 ใน `docs/screenshots/` |
-| Q-point Equations & Units | 3 | `src/fet_model.py` ใช้ Shockley กับ JFET/d-MOSFET และ Square-law กับ e-MOSFET, Bisection บนช่วง physical root, ตรวจ region, แสดงสมการแทนค่าพร้อมหน่วยและ `VG/VS/VD`; ข้อ 2 ของเอกสารนี้แสดงการคำนวณมือ 4 ตัวอย่างเทียบผลโปรแกรม |
-| Engineering Graphs | 2 | `src/charts.py` วาด Transfer × Bias Line และ DC Drain Load Line พร้อม Q จาก solver; กราฟ Sensitivity; ภาพ `ee02_fullpage.jpg`, `ee03_charts.jpg`, `ee09_charts.jpg` ฯลฯ |
-| Parameter Study & Model Validity | 2 | ส่วน Parameter study เลือก sweep ได้ 11 พารามิเตอร์, ตาราง+กราฟอัปเดตจริง; Cutoff (EE07 VG=1), Ohmic warning (EE02 VDD=6), Input invalid (ER-02); ข้อ 4–5 ของเอกสารนี้ |
+| Q-point Equations & Units | 3 | `src/fet_model.py` ใช้ Shockley กับ JFET/d-MOSFET และ Square-law กับ e-MOSFET, Bisection บนช่วง physical root, ตรวจ region, แสดงสมการแทนค่าพร้อมหน่วยและ `VG/VS/VD`; ข้อ 2 ของเอกสารนี้แสดงการคำนวณมือ 7 กรณี (EE02, EE03, EE04, EE06, EE07, EE08, EE09) เทียบผลโปรแกรม |
+| Engineering Graphs | 2 | `src/charts.py` วาด Transfer × Bias Line และ DC Drain Load Line พร้อม Q จาก solver (จุดสีน้ำเงิน `Q-point` เมื่อ Valid, สีส้ม `Q (not validated)` เมื่อ Cutoff/Ohmic/Invalid); กราฟ Sensitivity แยก marker Valid Q / Cutoff / Not validated; ภาพ `ee02_fullpage.jpg`, `ee03_charts.jpg`, `ee07_cutoff_charts.jpg`, `ee09_charts.jpg` ฯลฯ |
+| Parameter Study & Model Validity | 2 | ส่วน Parameter study เลือก sweep ได้ 11 พารามิเตอร์, ตาราง+กราฟอัปเดตจริงทุกแถว; Cutoff (EE07 VG=1), Ohmic warning (EE02 VDD=6), Input invalid (ER-02); ภาพ `ee07_cutoff*.jpg`, `ee02_ohmic*.jpg`, `ee07_sensitivity.jpg`, `input_check_er02.jpg`; ข้อ 4–5 ของเอกสารนี้ |
 | Demonstration & Engineering Explanation | 1 | วิธีรัน + หลักฐาน Web UI จริง + `verify_lab06`/`verify_web` ผ่านทั้งหมด + คำตอบคำถามการเรียนรู้ 5 ข้อในข้อ 7 |
 
 ## 9. การปฏิบัติตาม Engineering Requirements
@@ -643,9 +685,18 @@ Region และความสมเหตุสมผลของ Node Voltage
 | ER-01 | ผลต้องสัมพันธ์กับ Input ปัจจุบัน | ทุก Request เรียก `build_state()` → `solve_qpoint()` ใหม่; sensitivity sweep เรียก `solve_qpoint()` ต่อแถว; เปลี่ยนค่าใน UI แล้ว Q/กราฟ/สมการเปลี่ยนพร้อมกัน (ดูข้อ 4) |
 | ER-02 | ไม่ยืนยันผลถ้าแบบจำลองไม่ครอบคลุม | Cutoff/Ohmic/Invalid แสดงสถานะและ Warning ชัดเจน; input นอกขอบเขตได้ error และไม่แสดงผลเดิม (ข้อ 5) |
 | ER-03 | หน่วยและนิยามแรงดันชัดเจน ผลตัวเลข/กราฟ/สถานะอ้างอิง Input ชุดเดียวกัน | หน่วย V, mA, kΩ, mA/V² กำกับใน UI และสมการ; Q เดียวกันถูกส่งให้การ์ดตัวเลข, กราฟทั้งสอง, และสมการจาก `QPoint` object เดียว |
-| ER-04 | Q บนกราฟมาจากผลคำนวณและสอดคล้องสมการทั้งสอง | `transfer_svg()` และ `loadline_svg()` รับ `q` เดียวกัน; Q อยู่บน Bias Line และ Load Line ตามข้อ 3; มีข้อความ `VGS > 0 not allowed` และโซน CUTOFF/OHMIC |
-| ER-05 | UI ต้องช่วยให้เลือกวงจร ปรับค่า มองเห็น Q และอธิบายผลได้ | หน้าเดียวมี case chips, ฟอร์มพารามิเตอร์ที่แสดงเฉพาะค่าที่เกี่ยวข้อง, ปุ่ม demo Cutoff/Ohmic, schematic ตามชนิด FET, การ์ด Q/Node, กราฟ, สมการ, Sensitivity; ภาพ `ee01_inputs.jpg` |
+| ER-04 | Q บนกราฟมาจากผลคำนวณและสอดคล้องสมการทั้งสอง | `transfer_svg()` และ `loadline_svg()` รับ `q` เดียวกัน; Q อยู่บน Bias Line และ Load Line ตามข้อ 3; มีข้อความ `VGS > 0 not allowed` และโซน CUTOFF/OHMIC; Q ที่ไม่ผ่าน region ใช้สีส้ม `Q (not validated)` ไม่ใช่ `Q-point` |
+| ER-05 | UI ต้องช่วยให้เลือกวงจร ปรับค่า มองเห็น Q และอธิบายผลได้ | หน้าเดียวมี case chips, ฟอร์มพารามิเตอร์ที่แสดงเฉพาะค่าที่เกี่ยวข้อง, ปุ่ม demo Cutoff/Ohmic, schematic ตามชนิด FET, การ์ด Q/Node, กราฟ, สมการ (พร้อมข้อตกลงอ้างอิงกราวด์ 0 V/หน่วย/หลักการเลือกราก), Sensitivity; ภาพ `ee01_inputs.jpg`, `ee02_fullpage.jpg` |
 | ER-06 | ต้องอธิบายเหตุผลทาง electronics จากผลจริง | เอกสารนี้คำนวณมือก่อนเทียบกับผลโปรแกรม (ข้อ 2) และอธิบายกลไกทางวิศวกรรมของทุกการทดลอง (ข้อ 3–5, 7) |
+
+### 9.1 สรุปการแก้ไขหลังตรวจเทียบ Rubric (รอบสุดท้าย)
+
+| จุดที่พบ | การแก้ไข | ไฟล์ที่แก้ | หลักฐาน/การทดสอบ |
+|---|---|---|---|
+| กรณี Cutoff/Ohmic/Invalid ยังใช้จุด Q สีเดียวกับ Q-point ปกติ ทำให้กราฟดูเหมือนยืนยันผลที่ใช้ไม่ได้ | เปลี่ยนสี + legend เป็น `Q (not validated)` และเพิ่ม marker Cutoff / Not validated ในกราฟ Sensitivity (เส้นกราฟลากเฉพาะ Valid Q) | `src/charts.py` | `ee07_cutoff_charts.jpg`, `ee02_ohmic_charts.jpg`, `ee07_sensitivity.jpg`, `ee02_ohmic_sensitivity.jpg`, `ee07_cutoff_sensitivity.jpg`; `verify_web` PASS |
+| ยังไม่มีข้อความอ้างอิงกราวด์/ทิศทางกระแส/หลักการเลือกรากทางฟิสิกส์กำกับส่วนสมการใน UI | เพิ่มข้อความ `eq-note` ใต้หัวข้อสมการ (0 V reference, `VGS = VG − VS`, `VDS = VD − VS`, หน่วย, ช่วง Physical Root ของ JFET/d-MOSFET/e-MOSFET) | `templates/_result.html`, `static/style.css` | `ee03_equations.jpg`; `verify_web` ตรวจ `อ้างอิงกราวด์ 0 V` + `รากทางฟิสิกส์` PASS |
+| เปลี่ยนกรณี/Device/Bias แล้วค่า `sweep` ของอุปกรณ์เดิมค้างใน URL (เช่น `sweep=vt` จาก EE08 ไป EE07) | ล้าง `sweep` เมื่อ context (device|bias) เปลี่ยนหรือคลิก case chip แล้วให้ server เลือกค่าเริ่มต้นของวงจรใหม่ | `static/app.js` | ทดสอบในเบราว์เซอร์: EE08 (`sweep=vt`) → คลิก EE07 ได้ `sweep=vg`, URL ไม่มี `sweep=vt`; เปลี่ยนเฉพาะ sweep ทำให้ chip ยัง active |
+| ยังไม่มีการตรวจอัตโนมัติของเครื่องหมาย unvalidated และข้อความกำกับสมการ | เพิ่ม check ใน `verify_web.py` (equations note, EE07 VG=5 Not validated, cutoff/ohmic markers, legend ปกติ) | `src/verify_web.py` | `python -m src.verify_web` → PASS ทั้ง 18 checks |
 
 ## 10. ข้อจำกัดของแบบจำลอง (Model Limits)
 
@@ -667,19 +718,24 @@ Region และความสมเหตุสมผลของ Node Voltage
 |---|---|
 | `ee01_inputs.jpg` | หน้า UI: case chips EE01–EE09, ฟอร์ม Device & Bias, พารามิเตอร์, Parameter study, ปุ่ม demo |
 | `ee01_result.jpg` | EE01 JFET Fixed: การ์ด Q, Node Voltages, Schematic |
-| `ee02_fullpage.jpg` | EE02 JFET Self-Bias ทั้งหน้า: Q, Schematic, กราฟ 2 ภาพ, สมการ 6 ขั้น, Sensitivity |
+| `ee02_fullpage.jpg` | EE02 JFET Self-Bias ทั้งหน้า: Q, Schematic, กราฟ 2 ภาพ (Transfer × Bias, Load Line), สมการ 6 ขั้นพร้อมข้อตกลงอ้างอิงกราวด์, Sensitivity |
 | `ee03_charts.jpg` | EE03 JFET Divider: Transfer × Bias Line และ Load Line |
-| `ee03_equations.jpg` | EE03: สมการและขั้นตอนแทนค่าครบ 7 ขั้น |
+| `ee03_equations.jpg` | EE03: ข้อตกลงหน่วย/กราวด์ 0 V/หลักการเลือกราก + สมการและขั้นตอนแทนค่าครบ 7 ขั้น |
 | `ee03_sensitivity.jpg` | EE03: กราฟ Sensitivity ของ `IDQ` ต่อ `RS` |
 | `ee04_charts.jpg` | EE04 d-MOSFET Fixed: VGS = +1 V (enhancement mode) |
 | `ee05_result.jpg` | EE05 d-MOSFET Self-Bias: การ์ด Q และ Schematic |
 | `ee06_result.jpg` | EE06 d-MOSFET Divider: Q, Node Voltages, Warning/Note, Schematic |
 | `ee07_charts.jpg` | EE07 e-MOSFET Fixed: Square-law × เส้นตั้ง VG = 4 V |
-| `ee07_cutoff.jpg` | Model limit: EE07 VG = 1 V → CUTOFF + Warning |
+| `ee07_cutoff.jpg` | Model limit: EE07 VG = 1 V → CUTOFF + Warning (การ์ด Q) |
+| `ee07_cutoff_charts.jpg` | Model limit (Cutoff): กราฟ Transfer/Load Line แสดงจุดสีส้ม `Q (not validated)` |
+| `ee07_cutoff_sensitivity.jpg` | Model limit (Cutoff): Sensitivity แสดงวงกลมกลวง `Cutoff (ID=0)` ทุกแถว |
+| `ee07_sensitivity.jpg` | EE07: Sensitivity ของ `VG` แสดง `Valid Q` (3–4.5 V) และ `Not validated` (5 V, VDS = −3 V) |
 | `ee08_result.jpg` | EE08 e-MOSFET Divider: Q, Node Voltages, Note, Schematic |
 | `ee08_charts.jpg` | EE08: Transfer × Bias และ Load Line |
 | `ee09_charts.jpg` | EE09 e-MOSFET Drain Feedback: Bias Line ตัด Square-law ที่ Q(4 V, 4 mA) |
-| `ee02_ohmic_warning.jpg` | Model limit: EE02 VDD = 6 V → OHMIC (triode) + Warning |
+| `ee02_ohmic_warning.jpg` | Model limit: EE02 VDD = 6 V → OHMIC (triode) + Warning (การ์ด Q) |
+| `ee02_ohmic_charts.jpg` | Model limit (Ohmic): กราฟ Transfer/Load Line แสดงจุดสีส้ม `Q (not validated)` และโซน OHMIC |
+| `ee02_ohmic_sensitivity.jpg` | Model limit (Ohmic): Sensitivity ของ `RS` แสดงสี่เหลี่ยมสีส้ม `Not validated` ทุกแถว |
 | `input_check_er02.jpg` | ER-02: EE01 VG = +1 V ถูกปฏิเสธพร้อมเหตุผล |
 
 ---

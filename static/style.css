@@ -297,6 +297,7 @@ button.small { font-size: 0.74rem; padding: 6px 8px; width: 100%; text-align: le
 
 .panel svg { display: block; width: 100%; height: auto; }
 
+.eq-note { margin: 0 0 10px; line-height: 1.55; }
 .eq-list { margin: 6px 0 0; padding-left: 1.4em; }
 .eq-list li { margin-bottom: 7px; }
 

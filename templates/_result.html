@@ -92,6 +92,15 @@
     <h3>สมการและขั้นตอนแทนค่า</h3>
     <span class="tag">ER-03</span>
   </div>
+  <p class="soft eq-note">
+    อ้างอิงกราวด์ 0 V: V<sub>GS</sub> = V<sub>G</sub> − V<sub>S</sub> และ
+    V<sub>DS</sub> = V<sub>D</sub> − V<sub>S</sub> · กระแส I<sub>D</sub> ไหลจาก Drain ลง Source ·
+    หน่วย V, mA, kΩ · Fixed Bias แทนค่าโดยตรง ส่วนวงจรอื่นหาจุดตัดด้วย Bisection
+    ในช่วงที่อุปกรณ์นำกระแส (V<sub>P</sub> ≤ V<sub>GS</sub> ≤ 0 สำหรับ JFET,
+    V<sub>GS</sub> &gt; V<sub>P</sub> สำหรับ d-MOSFET,
+    V<sub>GS</sub> &gt; V<sub>T</sub> สำหรับ e-MOSFET) จึงเลือกรากทางฟิสิกส์
+    และตรวจ Saturation ก่อนยืนยันผล
+  </p>
   <ol class="eq-list">
     {% for equation in state.q.equations %}<li><code>{{ equation }}</code></li>{% endfor %}
   </ol>

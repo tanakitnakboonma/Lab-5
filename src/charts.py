@@ -149,21 +149,21 @@ def _axes(frame, xlabel, ylabel, xticks, yticks):
     return "".join(out)
 
 
-def _q_marker(frame, qx, qy, label):
+def _q_marker(frame, qx, qy, label, color=NAVY):
     x, y = frame.x(qx), frame.y(qy)
     out = [
         f'<line x1="{x:.1f}" y1="{y:.1f}" x2="{x:.1f}" y2="{frame.bottom}" '
         f'stroke="#8095a2" stroke-width="1.4" stroke-dasharray="5 4"/>',
         f'<line x1="{frame.left}" y1="{y:.1f}" x2="{x:.1f}" y2="{y:.1f}" '
         f'stroke="#8095a2" stroke-width="1.4" stroke-dasharray="5 4"/>',
-        f'<circle cx="{x:.1f}" cy="{y:.1f}" r="6.5" fill="{NAVY}" '
+        f'<circle cx="{x:.1f}" cy="{y:.1f}" r="6.5" fill="{color}" '
         f'stroke="#ffffff" stroke-width="2.5"/>',
     ]
     anchor = "start" if x < frame.left + (frame.right - frame.left) * 0.62 else "end"
     dx = 11 if anchor == "start" else -11
     out.append(
         f'<text x="{x+dx:.1f}" y="{y-11:.1f}" text-anchor="{anchor}" font-size="12.5" '
-        f'font-weight="700" fill="{NAVY}" stroke="#ffffff" stroke-width="3.2" '
+        f'font-weight="700" fill="{color}" stroke="#ffffff" stroke-width="3.2" '
         f'stroke-linejoin="round" paint-order="stroke">{label}</text>'
     )
     return "".join(out)
@@ -302,15 +302,16 @@ def transfer_svg(q: QPoint, prefix: str = "tf") -> str:
     body.append(_axes(frame, "VGS (V)", "ID (mA)",
                       _ticks(frame.xmin, frame.xmax),
                       _ticks(0, frame.ymax)))
+    marker = NAVY if q.valid else WARN
     body.append(
         _q_marker(frame, q.vgsq_v, q.idq_ma,
-                  f"Q ({q.vgsq_v:.2f} V, {q.idq_ma:.2f} mA)")
+                  f"Q ({q.vgsq_v:.2f} V, {q.idq_ma:.2f} mA)", marker)
     )
     body.append(
         _legend(frame, [
             (TEAL, "Device transfer", False),
             (BROWN, "Bias relation", False),
-            (NAVY, "Q-point", False),
+            (marker, "Q-point" if q.valid else "Q (not validated)", False),
         ])
     )
     return _shell(560, 400, "Transfer characteristic and bias line", "".join(body))
@@ -380,15 +381,16 @@ def loadline_svg(q: QPoint, prefix: str = "ll") -> str:
 
     body.append(_axes(frame, "VDS (V)", "ID (mA)",
                       _ticks(0, frame.xmax), _ticks(0, frame.ymax)))
+    marker = NAVY if q.valid else WARN
     body.append(
         _q_marker(frame, q.vdsq_v, q.idq_ma,
-                  f"Q ({q.vdsq_v:.2f} V, {q.idq_ma:.2f} mA)")
+                  f"Q ({q.vdsq_v:.2f} V, {q.idq_ma:.2f} mA)", marker)
     )
     body.append(
         _legend(frame, [
             (BLUE, "DC load line", False),
             (WARN, "VDS(sat) boundary", True),
-            (NAVY, "Q-point", False),
+            (marker, "Q-point" if q.valid else "Q (not validated)", False),
         ])
     )
     return _shell(560, 400, "DC drain load line and Q-point", "".join(body))
@@ -397,36 +399,62 @@ def loadline_svg(q: QPoint, prefix: str = "ll") -> str:
 def sensitivity_svg(q: QPoint, parameter: str, label: str,
                     values: list[float], prefix: str = "sv") -> str:
     rows = sweep(q.device, q.bias, parameter, values)
-    valid = [(v, point.idq_ma) for v, point, error in rows if point is not None]
-    if not valid:
+    points = [(value, point) for value, point, _error in rows if point is not None]
+    if not points:
         return _shell(
             560, 340, "Sensitivity chart",
             f'<text x="280" y="150" text-anchor="middle" font-size="13" '
-            f'fill="{MUTED}">No valid Q-point in this sweep.</text>',
+            f'fill="{MUTED}">No physical Q-point in this sweep.</text>',
         )
+    valid = [(value, point.idq_ma) for value, point in points if point.valid]
+    cutoff = [
+        (value, point.idq_ma) for value, point in points if point.region == CUTOFF
+    ]
+    unverified = [
+        (value, point.idq_ma)
+        for value, point in points
+        if not point.valid and point.region != CUTOFF
+    ]
+
     xmin, xmax = min(values), max(values)
     if xmax <= xmin:
         xmax = xmin + 1.0
-    ymax = max(point_id for _, point_id in valid) * 1.18 or 1.0
+    ymax = max(point.idq_ma for _value, point in points) * 1.18 or 1.0
     frame = _Frame(560, 340, xmin, xmax, 0.0, ymax)
     body = []
-    points = " ".join(
-        f"{frame.x(v):.1f},{frame.y(i):.1f}" for v, i in valid
-    )
     if len(valid) > 1:
+        line = " ".join(f"{frame.x(v):.1f},{frame.y(i):.1f}" for v, i in valid)
         body.append(
-            f'<polyline points="{points}" fill="none" stroke="{TEAL}" '
+            f'<polyline points="{line}" fill="none" stroke="{TEAL}" '
             f'stroke-width="2.6"/>'
         )
+    body.append(
+        _axes(frame, label, "IDQ (mA)",
+              _ticks(frame.xmin, frame.xmax), _ticks(0, frame.ymax))
+    )
     for value, id_ma in valid:
         body.append(
             f'<circle cx="{frame.x(value):.1f}" cy="{frame.y(id_ma):.1f}" r="4.2" '
             f'fill="{NAVY}" stroke="#ffffff" stroke-width="1.6"/>'
         )
-    body.append(_axes(frame, label, "IDQ (mA)",
-                      _ticks(frame.xmin, frame.xmax),
-                      _ticks(0, frame.ymax)))
-    body.append(
-        _legend(frame, [(TEAL, f"IDQ vs {label}", False), (NAVY, "Solved Q", False)])
-    )
+    for value, id_ma in cutoff:
+        body.append(
+            f'<circle cx="{frame.x(value):.1f}" cy="{frame.y(id_ma):.1f}" r="4.6" '
+            f'fill="#ffffff" stroke="{WARN}" stroke-width="2.2"/>'
+        )
+    for value, id_ma in unverified:
+        x, y = frame.x(value), frame.y(id_ma)
+        body.append(
+            f'<polygon points="{x:.1f},{y-6:.1f} {x+6:.1f},{y:.1f} '
+            f'{x:.1f},{y+6:.1f} {x-6:.1f},{y:.1f}" fill="#ffffff" '
+            f'stroke="{WARN}" stroke-width="2.2"/>'
+        )
+    legend = [(TEAL, f"IDQ vs {label}", False)]
+    if valid:
+        legend.append((NAVY, "Valid Q", False))
+    if cutoff:
+        legend.append((WARN, "Cutoff (ID=0)", False))
+    if unverified:
+        legend.append((WARN, "Not validated", False))
+    body.append(_legend(frame, legend))
     return _shell(560, 340, f"Sensitivity of IDQ to {label}", "".join(body))

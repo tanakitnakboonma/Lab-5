@@ -27,10 +27,16 @@ DC Q-point ของ **JFET, d-MOSFET และ e-MOSFET** ผ่านวงจ
 - **กราฟ Transfer Characteristic × Bias Line** (แกน V<sub>GS</sub>–I<sub>D</sub>)
   แสดงจุดตัด Q, โซน CUTOFF และแถบ `VGS > 0 not allowed` ของ JFET
 - **กราฟ DC Drain Load Line** (แกน V<sub>DS</sub>–I<sub>D</sub>) พร้อมจุด Q และขอบเขต Saturation
+- จุด Q บนกราฟเป็นสีน้ำเงิน `Q-point` เมื่อผลผ่าน Saturation และเปลี่ยนเป็นสีส้ม
+  `Q (not validated)` เมื่อเป็น CUTOFF/OHMIC/INVALID เพื่อไม่ให้กราฟดูเหมือนยืนยันผลที่ใช้ไม่ได้
 - **สมการและขั้นตอนแทนค่า** พร้อมหน่วย (V, mA, kΩ, mA/V²) ครบทุกขั้น
+  และมีข้อตกลงอ้างอิงกราวด์ 0 V (`VGS = VG − VS`, `VDS = VD − VS`), ทิศทางกระแส
+  และหลักการเลือกรากทางฟิสิกส์กำกับใต้หัวข้อสมการ
 - **Parameter study (Sensitivity)**: เลือกพารามิเตอร์ที่จะ sweep (VDD, RD, VG, RS, R1, R2, RG,
   IDSS, VP, VT, K ตามความเกี่ยวข้องกับวงจร) แล้วได้ทั้งกราฟและตาราง Q-point ใหม่
-  ที่คำนวณสดทุกแถว
+  ที่คำนวณสดทุกแถว กราฟแยก marker `Valid Q` (จุดทึบ) / `Cutoff (ID=0)` (วงกลมกลวง) /
+  `Not validated` (สี่เหลี่ยมสีส้ม) และเมื่อเปลี่ยนกรณี/Device/Bias ระบบจะรีเซ็ตพารามิเตอร์
+  sweep เป็นค่าเริ่มต้นของวงจรใหม่ให้อัตโนมัติ
 - **Model limits**: ปุ่มทดลอง Cutoff (EE07 VG = 1 V) และ Ohmic warning (EE02 VDD = 6 V)
   รวมถึงปฏิเสธ Input นอกขอบเขต (เช่น JFET VG = +1 V, VP = +1 V, วงจรที่ไม่รองรับ)
 - กราฟทุกภาพเป็น **SVG ที่สร้างจากฝั่ง Python เอง** (`src/charts.py`, `src/schematic.py`)
@@ -122,9 +128,9 @@ python -m src.cli demo       # ตรวจ Lab 05 เดิม → 6/6 cases PA
 |---|---|
 | Coverage EE01–EE09 | ตารางด้านบน + ภาพ `ee01_result.jpg`, `ee04_charts.jpg`, `ee05_result.jpg`, `ee06_result.jpg`, `ee07_charts.jpg`, `ee08_result.jpg`, `ee09_charts.jpg` |
 | Equation Consistency | เอกสารข้อ 2: คำนวณมือ EE02 (JFET), EE03 (JFET divider), EE04/EE06 (d-MOSFET), EE07/EE08/EE09 (e-MOSFET) เทียบกับผลโปรแกรม + ภาพ `ee03_equations.jpg` |
-| Graphical Q-point | ภาพ `ee02_fullpage.jpg` (Q บน Transfer × Bias และ Load Line), `ee03_charts.jpg`, `ee08_charts.jpg`, `ee09_charts.jpg` |
-| Sensitivity | ภาพ `ee03_sensitivity.jpg`; EE03 RS 0.5→2 kΩ ให้ IDQ 6.686→2.404 mA; EE08 VT 1.4→2.6 V ให้ IDQ 2.621→1.424 mA; EE07 VG 3→4.5 V ให้ IDQ 1.0→6.25 mA; RG ไม่เปลี่ยน Q |
-| Model Limits | ภาพ `ee07_cutoff.jpg` (EE07 VG=1 V → CUTOFF), `ee02_ohmic_warning.jpg` (EE02 VDD=6 V → OHMIC warning), `input_check_er02.jpg` (EE01 VG=+1 V ถูกปฏิเสธ) |
+| Graphical Q-point | ภาพ `ee02_fullpage.jpg` (Q สีน้ำเงิน `Q-point` บน Transfer × Bias และ Load Line), `ee03_charts.jpg`, `ee08_charts.jpg`, `ee09_charts.jpg`; กรณี Cutoff/Ohmic ใช้จุดสีส้ม `Q (not validated)` (`ee07_cutoff_charts.jpg`, `ee02_ohmic_charts.jpg`) |
+| Sensitivity | ภาพ `ee03_sensitivity.jpg`, `ee07_sensitivity.jpg` (Valid Q vs Not validated), `ee02_ohmic_sensitivity.jpg`, `ee07_cutoff_sensitivity.jpg`; EE03 RS 0.5→2 kΩ ให้ IDQ 6.686→2.404 mA; EE08 VT 1.4→2.6 V ให้ IDQ 2.621→1.424 mA; EE07 VG 3→4.5 V ให้ IDQ 1.0→6.25 mA และ VG 5 V เป็น INVALID (VDS = −3 V); RG ไม่เปลี่ยน Q |
+| Model Limits | ภาพ `ee07_cutoff.jpg` + `ee07_cutoff_charts.jpg` + `ee07_cutoff_sensitivity.jpg` (EE07 VG=1 V → CUTOFF + Warning), `ee02_ohmic_warning.jpg` + `ee02_ohmic_charts.jpg` + `ee02_ohmic_sensitivity.jpg` (EE02 VDD=6 V → OHMIC warning), `input_check_er02.jpg` (EE01 VG=+1 V ถูกปฏิเสธ) |
 
 #### ภาพหน้าจอจาก Web UI จริง (`docs/screenshots/`)
 
@@ -134,8 +140,13 @@ python -m src.cli demo       # ตรวจ Lab 05 เดิม → 6/6 cases PA
 | ![ee03 charts](docs/screenshots/ee03_charts.jpg) | EE03 JFET Divider: Transfer × Bias Line และ DC Load Line |
 | ![ee06 result](docs/screenshots/ee06_result.jpg) | EE06 d-MOSFET Divider: Q-point, Node Voltages, Note และ Schematic |
 | ![ee07 cutoff](docs/screenshots/ee07_cutoff.jpg) | Model limit: EE07 VG = 1 V → CUTOFF + Warning |
+| ![ee07 cutoff charts](docs/screenshots/ee07_cutoff_charts.jpg) | Model limit (Cutoff): กราฟแสดงจุดสีส้ม `Q (not validated)` |
+| ![ee07 cutoff sensitivity](docs/screenshots/ee07_cutoff_sensitivity.jpg) | Model limit (Cutoff): Sensitivity แสดง `Cutoff (ID=0)` |
+| ![ee07 sensitivity](docs/screenshots/ee07_sensitivity.jpg) | EE07: Sensitivity ของ VG แสดง `Valid Q` และ `Not validated` (VG = 5 V) |
 | ![ee02 ohmic](docs/screenshots/ee02_ohmic_warning.jpg) | Model limit: EE02 VDD = 6 V → OHMIC (triode) + Warning |
-| ![ee03 equations](docs/screenshots/ee03_equations.jpg) | ขั้นตอนแทนค่าสมการครบ 7 ขั้น |
+| ![ee02 ohmic charts](docs/screenshots/ee02_ohmic_charts.jpg) | Model limit (Ohmic): กราฟแสดงจุดสีส้ม `Q (not validated)` และโซน OHMIC |
+| ![ee02 ohmic sensitivity](docs/screenshots/ee02_ohmic_sensitivity.jpg) | Model limit (Ohmic): Sensitivity แสดง `Not validated` |
+| ![ee03 equations](docs/screenshots/ee03_equations.jpg) | ข้อตกลงอ้างอิงกราวด์ 0 V/หน่วย/หลักการเลือกราก + ขั้นตอนแทนค่าสมการครบ 7 ขั้น |
 | ![ee03 sensitivity](docs/screenshots/ee03_sensitivity.jpg) | กราฟ Sensitivity ของ IDQ ต่อ RS |
 
 ### Mapping กับ Rubric (10 คะแนน)
@@ -144,8 +155,8 @@ python -m src.cli demo       # ตรวจ Lab 05 เดิม → 6/6 cases PA
 |---|---|---|
 | Device & Bias Coverage | 2 | EE01–EE09 ครบ 3 ตระกูล FET × 4 วิธีไบอัสใน `src/cases.py` และ UI |
 | Q-point Equations & Units | 3 | Bisection + region check + สมการแทนค่าพร้อมหน่วย + Node Voltages; ตรวจมือใน `docs/lab06_validation.md` ข้อ 2 |
-| Engineering Graphs | 2 | Transfer × Bias Line, DC Drain Load Line, Sensitivity จาก Q เดียวกัน (`src/charts.py`) |
-| Parameter Study & Model Validity | 2 | Parameter study สดทุกแถว + Cutoff/Ohmic/Invalid + Warning (`docs/lab06_validation.md` ข้อ 4–5) |
+| Engineering Graphs | 2 | Transfer × Bias Line, DC Drain Load Line, Sensitivity จาก Q เดียวกัน (`src/charts.py`) + สถานะ `Q-point` / `Q (not validated)` และ marker `Valid Q` / `Cutoff` / `Not validated` |
+| Parameter Study & Model Validity | 2 | Parameter study สดทุกแถว (รีเซ็ต sweep อัตโนมัติเมื่อเปลี่ยนวงจร) + Cutoff/Ohmic/Invalid + Warning (`docs/lab06_validation.md` ข้อ 4–6) |
 | Demonstration & Engineering Explanation | 1 | วิธีรัน + ภาพหน้าจอจริง + `verify_lab06`/`verify_web` ผ่าน + คำตอบคำถามการเรียนรู้ 5 ข้อ |
 
 ### โครงสร้างไฟล์ (Lab 06 เพิ่มจาก Lab 05)

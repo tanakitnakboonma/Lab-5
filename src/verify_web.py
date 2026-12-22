@@ -51,20 +51,41 @@ def main() -> int:
             and vgsq in html
             and vdsq in html
             and html.count("<svg") == 4
+            and "Q-point</text>" in html
+            and "Valid Q</text>" in html
+            and "eq-note" in html
             and "nan" not in html.lower()
             and 'width="-' not in html
         )
         check(f"API {case_id} returns Q-point + 4 SVGs", ok, f"{idq} mA / {vgsq} V / {vdsq} V")
 
+    basis = client.get("/api/solve?case=EE02").get_json().get("html", "")
+    check(
+        "Equations panel states voltage reference + physical-root rule",
+        "อ้างอิงกราวด์ 0 V" in basis and "รากทางฟิสิกส์" in basis,
+    )
+    sweep_html = client.get("/api/solve?case=EE07").get_json().get("html", "")
+    check(
+        "EE07 VG sweep flags VG=5 V (VDS=-3 V) as Not validated",
+        "Not validated</text>" in sweep_html and "INVALID" in sweep_html,
+    )
     cutoff = client.get("/api/solve?case=EE07&vg=1").get_json()
     check(
-        "EE07 VG=1 reports CUTOFF + warning",
-        cutoff.get("ok") is True and "CUTOFF" in cutoff.get("html", "") and "cut off" in cutoff.get("html", ""),
+        "EE07 VG=1 reports CUTOFF + warning + unvalidated markers",
+        cutoff.get("ok") is True
+        and "CUTOFF" in cutoff.get("html", "")
+        and "cut off" in cutoff.get("html", "")
+        and "Q (not validated)</text>" in cutoff.get("html", "")
+        and "Cutoff (ID=0)</text>" in cutoff.get("html", ""),
     )
     ohmic = client.get("/api/solve?case=EE02&vdd=6").get_json()
     check(
-        "EE02 VDD=6 reports OHMIC + warning",
-        ohmic.get("ok") is True and "OHMIC" in ohmic.get("html", "") and "NOT valid" in ohmic.get("html", ""),
+        "EE02 VDD=6 reports OHMIC + warning + unvalidated markers",
+        ohmic.get("ok") is True
+        and "OHMIC" in ohmic.get("html", "")
+        and "NOT valid" in ohmic.get("html", "")
+        and "Q (not validated)</text>" in ohmic.get("html", "")
+        and "Not validated</text>" in ohmic.get("html", ""),
     )
     invalid = client.get("/api/solve?case=EE01&vg=1").get_json()
     check(

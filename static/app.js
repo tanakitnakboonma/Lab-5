@@ -14,6 +14,11 @@
 
   let timer = null;
   let activeCase = caseInput.value;
+  // Sweep options returned by the server belong to one device/bias pair.
+  // When the pair changes (new case, device or bias), the next request omits
+  // `sweep` so the server picks that circuit's default parameter.
+  let sweepContext = `${deviceSel.value}|${biasSel.value}`;
+  let resetSweep = false;
 
   const esc = (value) =>
     String(value).replace(/[&<>"']/g, (ch) => ({
@@ -83,6 +88,7 @@
     syncBiasOptions();
     syncVisibility();
     markActive(item.id);
+    resetSweep = true;
     update();
   }
 
@@ -90,6 +96,10 @@
     const params = new URLSearchParams();
     new FormData(form).forEach((value, key) => params.set(key, value));
     params.set("case", caseInput.value);
+    const context = `${deviceSel.value}|${biasSel.value}`;
+    if (resetSweep || context !== sweepContext) {
+      params.delete("sweep");
+    }
     return params;
   }
 
@@ -114,6 +124,8 @@
         if (data.ok) {
           result.innerHTML = data.html;
           updateSweepOptions(data);
+          sweepContext = `${deviceSel.value}|${biasSel.value}`;
+          resetSweep = false;
         } else {
           result.innerHTML = `
             <div class="error-box">
@@ -151,7 +163,9 @@
     if (event.target === deviceSel || event.target === biasSel) {
       syncVisibility();
     }
-    markActive(null);
+    if (event.target !== sweepSel) {
+      markActive(null);
+    }
     update();
   });
 
