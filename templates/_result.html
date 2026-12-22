@@ -1,0 +1,142 @@
+{% if not state.ok %}
+<div class="error-box">
+  <p class="kicker">MODEL LIMIT / INPUT CHECK</p>
+  <h2>ผลนี้ยังไม่รับรองว่าเป็น Q-point</h2>
+  <p class="error-text">{{ state.error }}</p>
+  <p class="soft">แก้ค่าที่ไฮไลต์แล้วคำนวณใหม่ ระบบจะไม่แสดงค่าเดิมซ้ำเป็นผลใหม่ (ER-02)</p>
+</div>
+{% else %}
+<div class="result-head">
+  <div>
+    <p class="kicker">{{ state.case_id }} · {{ state.device_full }}</p>
+    <h2>{{ state.bias_label }} — Q-point</h2>
+    <p class="soft">{{ state.case_title }}{% if state.modified %} · ปรับค่าจากกรณีอ้างอิง{% endif %}</p>
+  </div>
+  <span class="status {{ state.q.region_class }}">{{ state.q.region }}</span>
+</div>
+
+<div class="metric-grid">
+  <div class="metric">
+    <span>I<sub>DQ</sub></span>
+    <strong>{{ "%.3f"|format(state.q.idq_ma) }}</strong>
+    <em>mA</em>
+  </div>
+  <div class="metric">
+    <span>V<sub>GSQ</sub></span>
+    <strong>{{ "%.3f"|format(state.q.vgsq_v) }}</strong>
+    <em>V</em>
+  </div>
+  <div class="metric">
+    <span>V<sub>DSQ</sub></span>
+    <strong>{{ "%.3f"|format(state.q.vdsq_v) }}</strong>
+    <em>V</em>
+  </div>
+  <div class="metric">
+    <span>V<sub>DS</sub> (sat)</span>
+    {% if state.q.region == "CUTOFF" or state.q.region == "INVALID" %}
+    <strong>n/a</strong>
+    {% else %}
+    <strong>{{ "%.3f"|format(state.q.vds_min_v) }}</strong>
+    <em>V</em>
+    {% endif %}
+  </div>
+</div>
+
+<div class="node-strip">
+  <div><span>V<sub>G</sub></span><b>{{ "%.3f"|format(state.q.vg_v) }} V</b></div>
+  <div><span>V<sub>S</sub></span><b>{{ "%.3f"|format(state.q.vs_v) }} V</b></div>
+  <div><span>V<sub>D</sub></span><b>{{ "%.3f"|format(state.q.vd_v) }} V</b></div>
+  <div><span>Device</span><b>{{ state.device_label }}</b></div>
+  <div><span>Bias</span><b>{{ state.bias_label }}</b></div>
+</div>
+
+{% if state.q.warnings %}
+<div class="notice warn">
+  <b>Model warning</b>
+  {% for warning in state.q.warnings %}<p>{{ warning }}</p>{% endfor %}
+</div>
+{% endif %}
+{% if state.q.notes %}
+<div class="notice info">
+  {% for note in state.q.notes %}<p>{{ note }}</p>{% endfor %}
+</div>
+{% endif %}
+
+<div class="panel">
+  <div class="panel-head">
+    <h3>วงจรไบอัสที่ใช้คำนวณ</h3>
+    <span class="tag">{{ state.device_label }} · {{ state.bias_label }}</span>
+  </div>
+  {{ state.schematic|safe }}
+</div>
+
+<div class="charts-grid">
+  <div class="panel">
+    <div class="panel-head">
+      <h3>Transfer × Bias Line</h3>
+      <span class="tag">VGS–ID</span>
+    </div>
+    {{ state.transfer|safe }}
+  </div>
+  <div class="panel">
+    <div class="panel-head">
+      <h3>DC Drain Load Line</h3>
+      <span class="tag">VDS–ID</span>
+    </div>
+    {{ state.loadline|safe }}
+  </div>
+</div>
+
+<div class="panel">
+  <div class="panel-head">
+    <h3>สมการและขั้นตอนแทนค่า</h3>
+    <span class="tag">ER-03</span>
+  </div>
+  <ol class="eq-list">
+    {% for equation in state.q.equations %}<li><code>{{ equation }}</code></li>{% endfor %}
+  </ol>
+</div>
+
+<div class="panel">
+  <div class="panel-head">
+    <h3>Parameter study · {{ state.sensitivity.label }}</h3>
+    <span class="tag">Sensitivity</span>
+  </div>
+  <p class="soft">{{ state.sensitivity.note }}</p>
+  {{ state.sensitivity.chart|safe }}
+  <div class="table-scroll">
+    <table>
+      <thead>
+        <tr>
+          <th>{{ state.sensitivity.label }}</th>
+          <th>I<sub>DQ</sub> (mA)</th>
+          <th>V<sub>GSQ</sub> (V)</th>
+          <th>V<sub>DSQ</sub> (V)</th>
+          <th>Status</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for row in state.sensitivity.rows %}
+        <tr class="{% if not row.valid %}muted-row{% endif %}">
+          <td>{{ row.value_text }}</td>
+          <td>{% if row.idq is not none %}{{ "%.3f"|format(row.idq) }}{% else %}—{% endif %}</td>
+          <td>{% if row.vgsq is not none %}{{ "%.3f"|format(row.vgsq) }}{% else %}—{% endif %}</td>
+          <td>{% if row.vdsq is not none %}{{ "%.3f"|format(row.vdsq) }}{% else %}—{% endif %}</td>
+          <td>
+            {% if row.valid %}
+              <span class="mini-status ok">SAT</span>
+            {% elif row.region == "CUTOFF" %}
+              <span class="mini-status cutoff">CUTOFF</span>
+            {% elif row.region == "NO SOLUTION" %}
+              <span class="mini-status bad">NO ROOT</span>
+            {% else %}
+              <span class="mini-status warn">{{ row.region }}</span>
+            {% endif %}
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endif %}

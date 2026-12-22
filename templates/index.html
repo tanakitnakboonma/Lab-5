@@ -1,0 +1,170 @@
+﻿<!doctype html>
+<html lang="th">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Lab 06 · FET Bias &amp; Q-Point Analyzer</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+<header class="hero">
+  <div class="wrap">
+    <p class="overline">ENG29 2121 · COMPUTER PROGRAMMING FOR ELECTRICAL ENGINEERS</p>
+    <h1>FET Bias &amp; Q-Point Analyzer</h1>
+    <p class="sub">Lab 06 · วิเคราะห์จุดทำงาน DC ของ JFET, d-MOSFET และ e-MOSFET
+      ผ่านวงจร Fixed, Self, Voltage-Divider และ Drain Feedback</p>
+    <div class="hero-tags">
+      <span>EE01–EE09</span>
+      <span>3 FET families</span>
+      <span>Transfer + Bias Line</span>
+      <span>DC Load Line</span>
+    </div>
+  </div>
+</header>
+
+<main class="wrap layout">
+  <aside class="panel form-panel">
+    <div class="panel-head">
+      <h2>1 · เลือกกรณีศึกษา</h2>
+      <span class="tag">Reference inputs</span>
+    </div>
+    <div class="case-grid" id="case-grid">
+      {% for case in cases %}
+      <button type="button" class="case-chip {% if case.id == state.case_id %}active{% endif %}"
+              data-case="{{ case.id }}" title="{{ case.title }}">
+        <b>{{ case.id }}</b><span>{{ case.title }}</span>
+      </button>
+      {% endfor %}
+    </div>
+
+    <form id="input-form" method="get" action="/" autocomplete="off">
+      <input type="hidden" name="case" id="case-input" value="{{ state.case_id }}">
+
+      <h2>2 · Device &amp; Bias</h2>
+      <div class="field-grid two">
+        <div class="field">
+          <label for="device">FET type</label>
+          <select name="device" id="device">
+            <option value="jfet" {% if state.device == 'jfet' %}selected{% endif %}>JFET</option>
+            <option value="dmos" {% if state.device == 'dmos' %}selected{% endif %}>d-MOSFET</option>
+            <option value="emos" {% if state.device == 'emos' %}selected{% endif %}>e-MOSFET</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="bias">Bias method</label>
+          <select name="bias" id="bias">
+            <option value="fixed" {% if state.bias == 'fixed' %}selected{% endif %}>Fixed Bias</option>
+            <option value="self" {% if state.bias == 'self' %}selected{% endif %}>Self-Bias</option>
+            <option value="divider" {% if state.bias == 'divider' %}selected{% endif %}>Voltage Divider</option>
+            <option value="feedback" {% if state.bias == 'feedback' %}selected{% endif %}>Drain Feedback</option>
+          </select>
+        </div>
+      </div>
+
+      <h2>3 · Electrical parameters</h2>
+      <div class="field-grid">
+        <div class="field" data-devices="jfet dmos">
+          <label for="idss">I<sub>DSS</sub> <span>mA</span></label>
+          <input type="number" step="any" min="0.001" name="idss" id="idss"
+                 value="{{ '%g'|format(state['values'].idss) }}">
+        </div>
+        <div class="field" data-devices="jfet dmos">
+          <label for="vp">V<sub>P</sub> = V<sub>GS(off)</sub> <span>V</span></label>
+          <input type="number" step="any" max="-0.001" name="vp" id="vp"
+                 value="{{ '%g'|format(state['values'].vp) }}">
+        </div>
+        <div class="field" data-devices="emos">
+          <label for="vt">V<sub>T</sub> <span>V</span></label>
+          <input type="number" step="any" min="0.001" name="vt" id="vt"
+                 value="{{ '%g'|format(state['values'].vt) }}">
+        </div>
+        <div class="field" data-devices="emos">
+          <label for="k">K <span>mA/V²</span></label>
+          <input type="number" step="any" min="0.0001" name="k" id="k"
+                 value="{{ '%g'|format(state['values'].k) }}">
+        </div>
+
+        <div class="field">
+          <label for="vdd">V<sub>DD</sub> <span>V</span></label>
+          <input type="number" step="any" min="0.001" name="vdd" id="vdd"
+                 value="{{ '%g'|format(state['values'].vdd) }}">
+        </div>
+        <div class="field">
+          <label for="rd">R<sub>D</sub> <span>kΩ</span></label>
+          <input type="number" step="any" min="0.001" name="rd" id="rd"
+                 value="{{ '%g'|format(state['values'].rd) }}">
+        </div>
+        <div class="field" data-biases="self divider">
+          <label for="rs">R<sub>S</sub> <span>kΩ</span></label>
+          <input type="number" step="any" min="0.001" name="rs" id="rs"
+                 value="{{ '%g'|format(state['values'].rs) }}">
+        </div>
+        <div class="field" data-biases="divider">
+          <label for="r1">R<sub>1</sub> <span>kΩ</span></label>
+          <input type="number" step="any" min="0.001" name="r1" id="r1"
+                 value="{{ '%g'|format(state['values'].r1) }}">
+        </div>
+        <div class="field" data-biases="divider">
+          <label for="r2">R<sub>2</sub> <span>kΩ</span></label>
+          <input type="number" step="any" min="0.001" name="r2" id="r2"
+                 value="{{ '%g'|format(state['values'].r2) }}">
+        </div>
+        <div class="field" data-biases="fixed">
+          <label for="vg">V<sub>G</sub> (gate supply) <span>V</span></label>
+          <input type="number" step="any" name="vg" id="vg"
+                 value="{{ '%g'|format(state['values'].vg) }}">
+        </div>
+        <div class="field" data-biases="self divider feedback">
+          <label for="rg">R<sub>G</sub> <span>kΩ</span></label>
+          <input type="number" step="any" min="0.001" name="rg" id="rg"
+                 value="{{ '%g'|format(state['values'].rg) }}">
+        </div>
+      </div>
+
+      <h2>4 · Parameter study</h2>
+      <div class="field">
+        <label for="sweep">Sweep parameter</label>
+        <select name="sweep" id="sweep">
+          {% if state.sweep_options %}
+            {% for option in state.sweep_options %}
+            <option value="{{ option.key }}" {% if option.key == state.sweep_selected %}selected{% endif %}>
+              {{ option.label }}
+            </option>
+            {% endfor %}
+          {% else %}
+            <option value="vdd">VDD (V)</option>
+          {% endif %}
+        </select>
+      </div>
+
+      <div class="actions">
+        <button class="primary" type="submit">คำนวณ Q-point</button>
+        <button class="ghost" type="button" id="reset-case">รีเซ็ตกรณี</button>
+      </div>
+    </form>
+
+    <div class="demo-box">
+      <b>Model-limit demos</b>
+      <button type="button" class="ghost small" data-demo="cutoff">Cutoff · EE07 VG = 1 V</button>
+      <button type="button" class="ghost small" data-demo="ohmic">Ohmic warning · EE02 VDD = 6 V</button>
+    </div>
+
+    <p class="hint">หน่วยที่ใช้: V, mA, kΩ และ K ใน mA/V² · แก้ค่าแล้วผล/กราฟอัปเดตอัตโนมัติ</p>
+  </aside>
+
+  <section id="result" aria-live="polite">
+    {{ initial_result|safe }}
+  </section>
+</main>
+
+<footer class="wrap">
+  <p>ENG29 2121 · Lab 06 · Individual work · Tanakit Nakboonma (6806477)</p>
+  <p>Repository: <a href="https://github.com/tanakitnakboonma/Lab-5">github.com/tanakitnakboonma/Lab-5</a></p>
+</footer>
+
+<script id="cases-data" type="application/json">{{ cases|tojson }}</script>
+<script id="supported-data" type="application/json">{{ supported|tojson }}</script>
+<script id="defaults-data" type="application/json">{{ defaults|tojson }}</script>
+<script src="{{ url_for('static', filename='app.js') }}"></script>
+</body>
+</html>
